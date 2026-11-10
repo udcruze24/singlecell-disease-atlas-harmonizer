@@ -1,0 +1,82 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "singlecell-disease-atlas-harmonizer"
+version = "0.1.0"
+description = "Multi-cohort single-cell disease atlas harmonization, deep generative latent integration, and target discovery engine."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Udit Choudhary", email = "udit2400@gmail.com" }
+]
+keywords = [
+    "single-cell",
+    "computational-biology",
+    "scvi-tools",
+    "scanpy",
+    "pyscenic",
+    "atlas-construction",
+    "target-discovery",
+    "batch-correction",
+    "deep-learning"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "anndata>=0.10.0",
+    "scanpy>=1.10.0",
+    "scipy>=1.11.0",
+    "pandas>=2.1.0",
+    "numpy>=1.24.0",
+    "pydantic>=2.6.0",
+    "pyyaml>=6.0",
+    "pyarrow>=15.0.0",
+    "scikit-learn>=1.4.0",
+    "matplotlib>=3.8.0",
+    "seaborn>=0.13.0",
+    "typer>=0.9.0",
+    "rich>=13.0.0",
+    "torch>=2.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.3.0",
+]
+extended = [
+    "scvi-tools>=1.1.2",
+    "scib-metrics>=0.5.0",
+    "scrublet>=0.2.3",
+    "pySCENIC>=0.12.1",
+]
+
+[project.scripts]
+atlas-harmonizer = "atlas_harmonizer.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/atlas_harmonizer"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --strict-markers"
