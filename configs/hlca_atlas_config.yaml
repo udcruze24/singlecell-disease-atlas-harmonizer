@@ -17,6 +17,13 @@ qc:
   n_top_genes: 4000
   hvg_flavor: "seurat_v3"
   target_sum: 10000.0
+  use_adaptive_mad: true
+  mad_threshold: 5.0
+  mt_mad_threshold: 3.0
+  ambient_correction: true
+  ambient_contamination_prior: 0.05
+  score_cell_cycle: true
+  regress_cell_cycle: false
 
 scvi:
   n_latent: 30
@@ -29,6 +36,12 @@ scvi:
   batch_size: 256
   learning_rate: 0.001
   unlabeled_category: "Unknown"
+  use_early_stopping: true
+  early_stopping_patience: 15
+  calibrate_probabilities: true
+  ood_confidence_threshold: 0.75
+  scarches_surgery_epochs: 30
+  multivi_atac_weight: 0.5
 
 r_worker:
   theta: 2.0
@@ -36,16 +49,39 @@ r_worker:
   max_iter: 20
   root_cluster: "AT2_Progenitor"
   r_script_path: "scripts/r_workers/run_harmony_slingshot.R"
+  use_tradeseq: true
+  n_spline_knots: 5
+  run_milo: false
+  tradeseq_fdr_threshold: 0.05
+
+compositional_da:
+  n_neighbors: 30
+  prop_neighborhood_seeds: 0.15
+  spatial_fdr_alpha: 0.10
+
+benchmark:
+  n_neighbors: 15
+  kbet_alpha: 0.05
+  weight_bio: 0.60
+  weight_batch: 0.40
 
 grn:
   nes_threshold: 3.0
   auc_threshold: 0.05
   min_genes_per_regulon: 10
+  n_bootstrap_runs: 10
+  bootstrap_subsample_frac: 0.80
+  consensus_min_freq: 0.80
+  use_chromvar_validation: true
 
 target_scorecard:
   w_specificity: 0.35
   w_disease_fc: 0.30
   w_trajectory: 0.20
   w_regulon: 0.15
+  w_tractability: 0.10
+  safety_penalty_weight: 0.15
   top_n_candidates: 25
+  use_pseudobulk_de: true
+  min_donors_per_condition: 2
 

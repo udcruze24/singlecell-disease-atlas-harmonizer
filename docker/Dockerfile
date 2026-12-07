@@ -16,9 +16,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Bioconductor manager, Harmony, Slingshot, and Seurat
+# Install Bioconductor manager, Harmony, Slingshot, tradeSeq, miloR, and arrow
 RUN R -e "install.packages(c('remotes', 'optparse', 'jsonlite', 'Matrix', 'arrow', 'ggplot2'), repos='https://cloud.r-project.org')" \
-    && R -e "remotes::install_bioc(c('SingleCellExperiment', 'SummarizedExperiment', 'slingshot'))" \
+    && R -e "remotes::install_bioc(c('SingleCellExperiment', 'SummarizedExperiment', 'slingshot', 'tradeSeq', 'miloR', 'edgeR', 'S4Vectors'))" \
     && R -e "remotes::install_cran('harmony')"
 
 # Final Stage: Python 3.11 + R Runtime
@@ -49,15 +49,17 @@ WORKDIR /workspace
 COPY pyproject.toml /workspace/
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel hatchling \
     && pip install --no-cache-dir "torch>=2.2.0" --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir .
+    && pip install --no-cache-dir ".[app]"
 
 COPY . /workspace/
 RUN chown -R bioengineer:bioengineer /workspace
 
 USER bioengineer
 
+EXPOSE 8501
+
 RUN python -c "import scanpy, torch, pydantic; print('Python Single-Cell Stack: OK')" \
-    && Rscript -e "library(harmony); library(slingshot); library(arrow); cat('R Harmony/Slingshot Stack: OK\n')"
+    && Rscript -e "library(harmony); library(slingshot); library(tradeSeq); library(arrow); cat('R Harmony/Slingshot/tradeSeq Stack: OK\n')"
 
 ENTRYPOINT ["atlas-harmonizer"]
 CMD ["--help"]

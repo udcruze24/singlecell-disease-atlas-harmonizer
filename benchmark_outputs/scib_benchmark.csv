@@ -1,0 +1,5 @@
+embedding_key,method,isolated_labels,kmeans_nmi,kmeans_ari,silhouette_label,clisi,silhouette_batch,ilisi,kbet,graph_connectivity,pcr_comparison,bio_conservation_score,batch_correction_score,overall_score
+X_harmony,Harmony Residual,0.7013,1.0,1.0,0.7013,1.0,0.977,0.803,0.9229,1.0,0.9809,0.8805,0.9368,0.903
+X_scvi,scVI-BatchResidual,0.6929,1.0,1.0,0.6929,1.0,0.9811,0.589,0.5373,1.0,0.9999,0.8771,0.8214,0.8549
+X_multivi,MultiVI (RNA+ATAC),0.5572,0.9347,0.9519,0.5572,0.9142,0.9901,0.8131,0.9332,1.0,0.9985,0.783,0.947,0.8486
+X_pca,Unintegrated PCA,0.5802,0.3001,0.1217,0.5802,0.9997,0.3519,0.0,0.0,0.3929,0.0,0.5164,0.149,0.3694

@@ -26,6 +26,11 @@ jobs:
           python -m pip install --upgrade pip uv
           uv pip install --system -e ".[dev]"
 
+      - name: CLI Smoke Check
+        run: |
+          atlas-harmonizer --help
+          atlas-harmonizer info
+
       - name: Lint with Ruff
         run: |
           ruff check .

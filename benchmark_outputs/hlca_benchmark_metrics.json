@@ -1,0 +1,134 @@
+{
+  "n_reference_cells": 1167,
+  "n_query_cells": 284,
+  "n_genes": 280,
+  "scib_methods": [
+    {
+      "embedding_key": "X_harmony",
+      "method": "Harmony Residual",
+      "isolated_labels": 0.7013,
+      "kmeans_nmi": 1.0,
+      "kmeans_ari": 1.0,
+      "silhouette_label": 0.7013,
+      "clisi": 1.0,
+      "silhouette_batch": 0.977,
+      "ilisi": 0.803,
+      "kbet": 0.9229,
+      "graph_connectivity": 1.0,
+      "pcr_comparison": 0.9809,
+      "bio_conservation_score": 0.8805,
+      "batch_correction_score": 0.9368,
+      "overall_score": 0.903
+    },
+    {
+      "embedding_key": "X_scvi",
+      "method": "scVI-BatchResidual",
+      "isolated_labels": 0.6929,
+      "kmeans_nmi": 1.0,
+      "kmeans_ari": 1.0,
+      "silhouette_label": 0.6929,
+      "clisi": 1.0,
+      "silhouette_batch": 0.9811,
+      "ilisi": 0.589,
+      "kbet": 0.5373,
+      "graph_connectivity": 1.0,
+      "pcr_comparison": 0.9999,
+      "bio_conservation_score": 0.8771,
+      "batch_correction_score": 0.8214,
+      "overall_score": 0.8549
+    },
+    {
+      "embedding_key": "X_multivi",
+      "method": "MultiVI (RNA+ATAC)",
+      "isolated_labels": 0.5572,
+      "kmeans_nmi": 0.9347,
+      "kmeans_ari": 0.9519,
+      "silhouette_label": 0.5572,
+      "clisi": 0.9142,
+      "silhouette_batch": 0.9901,
+      "ilisi": 0.8131,
+      "kbet": 0.9332,
+      "graph_connectivity": 1.0,
+      "pcr_comparison": 0.9985,
+      "bio_conservation_score": 0.783,
+      "batch_correction_score": 0.947,
+      "overall_score": 0.8486
+    },
+    {
+      "embedding_key": "X_pca",
+      "method": "Unintegrated PCA",
+      "isolated_labels": 0.5802,
+      "kmeans_nmi": 0.3001,
+      "kmeans_ari": 0.1217,
+      "silhouette_label": 0.5802,
+      "clisi": 0.9997,
+      "silhouette_batch": 0.3519,
+      "ilisi": 0.0,
+      "kbet": 0.0,
+      "graph_connectivity": 0.3929,
+      "pcr_comparison": 0.0,
+      "bio_conservation_score": 0.5164,
+      "batch_correction_score": 0.149,
+      "overall_score": 0.3694
+    }
+  ],
+  "scanvi_macro_f1": 1.0,
+  "scarches_query_macro_f1": 0.8268,
+  "scanvi_calibration": {
+    "temperature": 0.339335373117675,
+    "ece_before": 4.999974999697621e-06,
+    "ece_after": 0.0,
+    "ood_fraction": 0.0,
+    "ood_confidence_threshold": 0.75
+  },
+  "grn_summary": {
+    "backend": "consensus_bootstrap_grn",
+    "n_bootstrap_runs": 10,
+    "consensus_min_freq": 0.8,
+    "n_retained_regulons": 8,
+    "mean_edge_stability": 0.9922,
+    "n_consensus_edges": 204,
+    "chromvar_validated": true,
+    "mean_rna_atac_concordance": 0.2568
+  },
+  "milo_summary": {
+    "n_neighborhoods": 175,
+    "n_significant_neighborhoods": 35,
+    "spatial_fdr_alpha": 0.1,
+    "n_disease_donors": 4,
+    "n_healthy_donors": 5
+  },
+  "sccoda_summary": {
+    "reference_cell_type": "Alveolar_Macrophage",
+    "n_credible_shifts": 4,
+    "n_disease_donors": 4,
+    "n_healthy_donors": 5
+  },
+  "tradeseq_summary": {
+    "lineage_index": 0,
+    "n_dynamic_genes": 56,
+    "fdr_threshold": 0.05
+  },
+  "target_enrichment_top25": {
+    "n_universe": 280,
+    "n_positive_controls_present": 10,
+    "top_n": 25,
+    "hits_in_top_n": 10,
+    "precision_at_n": 0.4,
+    "recall_at_n": 1.0,
+    "enrichment_fold": 11.2,
+    "hypergeom_pvalue": 4.711574769282972e-12
+  },
+  "top_10_targets": [
+    "POSTN",
+    "COL1A1",
+    "FN1",
+    "SPP1",
+    "GREM1",
+    "PDGFRA",
+    "LOXL2",
+    "MMP7",
+    "FOS",
+    "CTGF"
+  ]
+}

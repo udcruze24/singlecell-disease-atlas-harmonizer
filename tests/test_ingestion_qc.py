@@ -1,13 +1,19 @@
 """Unit tests for ingestion, metadata schema harmonization, and QC."""
 
 import anndata as ad
+import numpy as np
+import pandas as pd
 import scipy.sparse as sp
 
 from atlas_harmonizer.config import PipelineConfig, QCConfig, SchemaConfig
 from atlas_harmonizer.ingestion_qc import (
     calculate_qc_metrics,
+    compute_adaptive_mad_bounds,
+    harmonize_multiome_modalities,
+    run_ambient_decontamination,
     run_doublet_detection,
     run_ingestion_qc_pipeline,
+    score_cell_cycle_phases,
     select_batch_aware_hvgs,
     standardize_metadata_schema,
 )
@@ -77,3 +83,35 @@ def test_run_ingestion_qc_pipeline(multi_batch_adata: ad.AnnData):
     assert result.n_obs > 0
     assert "ingestion_qc_summary" in result.uns
     assert "counts" in result.layers
+    assert "phase" in result.obs
+
+
+def test_ambient_decontamination_preserves_raw_counts(multi_batch_adata: ad.AnnData):
+    """Verify ambient soup subtraction preserves untouched counts in layers['raw_counts']."""
+    adata = run_ambient_decontamination(multi_batch_adata.copy(), contamination_prior=0.08)
+    assert "raw_counts" in adata.layers
+    assert "ambient_contamination_score" in adata.obs
+    assert adata.layers["counts"].sum() <= adata.layers["raw_counts"].sum()
+
+
+def test_adaptive_mad_and_cell_cycle_and_multiome(multi_batch_adata: ad.AnnData):
+    """Verify per-batch MAD outlier flags, S/G2M scoring, and Multiome ATAC LSI extraction."""
+    adata = calculate_qc_metrics(multi_batch_adata.copy())
+    mad_flags = compute_adaptive_mad_bounds(adata, batch_key="batch", mad_threshold=4.0)
+    assert len(mad_flags) == adata.n_obs
+    assert mad_flags.dtype == bool
+
+    adata = score_cell_cycle_phases(adata)
+    assert {"S_score", "G2M_score", "phase"}.issubset(adata.obs.columns)
+
+    rng = np.random.default_rng(7)
+    atac_peaks = sp.csr_matrix(rng.binomial(1, 0.25, size=(adata.n_obs, 40)).astype(np.float32))
+    atac_ad = ad.AnnData(
+        X=atac_peaks,
+        obs=adata.obs.copy(),
+        var=pd.DataFrame(index=[f"peak_{i}" for i in range(40)]),
+    )
+    multi = harmonize_multiome_modalities(adata, atac_adata=atac_ad, min_cells=3)
+    assert "X_atac_lsi" in multi.obsm
+    assert "X_atac_peaks" in multi.obsm
+    assert multi.uns["multiome_summary"]["n_paired_cells"] == adata.n_obs

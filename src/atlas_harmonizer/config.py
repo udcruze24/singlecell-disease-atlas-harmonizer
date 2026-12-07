@@ -46,10 +46,36 @@ class QCConfig(BaseModel):
         default=10000.0, gt=0, description="Target scaling factor for normalization"
     )
     mitochondrial_prefix: str = Field(default="MT-", description="Mitochondrial gene prefix")
+    use_adaptive_mad: bool = Field(
+        default=True,
+        description="Apply per-batch Median Absolute Deviation outlier filtering with hard gates",
+    )
+    mad_threshold: float = Field(
+        default=5.0, gt=0.0, description="MAD multiplier for library size and gene count outliers"
+    )
+    mt_mad_threshold: float = Field(
+        default=3.0, gt=0.0, description="MAD multiplier for mitochondrial % outliers"
+    )
+    ambient_correction: bool = Field(
+        default=False,
+        description="Apply ambient RNA background decontamination (DecontX/SoupX-style subtraction)",
+    )
+    ambient_contamination_prior: float = Field(
+        default=0.05, ge=0.0, le=0.5, description="Prior ambient RNA contamination fraction"
+    )
+    score_cell_cycle: bool = Field(
+        default=True, description="Compute S and G2M cell-cycle phase scores when markers exist"
+    )
+    regress_cell_cycle: bool = Field(
+        default=False, description="Regress S_score and G2M_score prior to dimensionality reduction"
+    )
+    atac_peak_min_cells: int = Field(
+        default=5, ge=1, description="Minimum cells sharing an ATAC peak in Multiome inputs"
+    )
 
 
 class SCVIConfig(BaseModel):
-    """scVI and scANVI deep generative model hyperparameter configuration."""
+    """scVI, scANVI, scArches, and MultiVI deep generative hyperparameter configuration."""
 
     n_latent: int = Field(default=30, ge=5, description="Latent space dimensionality")
     n_layers: int = Field(default=2, ge=1, description="Number of hidden layers in encoder/decoder")
@@ -69,10 +95,36 @@ class SCVIConfig(BaseModel):
     unlabeled_category: str = Field(
         default="Unknown", description="Label for unannotated query cells"
     )
+    use_early_stopping: bool = Field(
+        default=True, description="Enable validation early stopping during scVI/scANVI training"
+    )
+    early_stopping_patience: int = Field(
+        default=15, ge=1, description="Early stopping patience in epochs"
+    )
+    calibrate_probabilities: bool = Field(
+        default=True, description="Apply post-hoc temperature scaling to scANVI softmax outputs"
+    )
+    ood_confidence_threshold: float = Field(
+        default=0.75,
+        ge=0.0,
+        le=1.0,
+        description="Minimum calibrated probability before flagging a query cell as OOD",
+    )
+    scarches_surgery_epochs: int = Field(
+        default=30,
+        ge=1,
+        description="Training epochs for scArches frozen-encoder query batch surgery",
+    )
+    multivi_atac_weight: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        description="Relative weight of chromatin accessibility in MultiVI joint embedding",
+    )
 
 
 class RWorkerConfig(BaseModel):
-    """Background R subprocess worker configuration for Harmony and Slingshot."""
+    """Background R subprocess worker configuration for Harmony, Slingshot, and tradeSeq."""
 
     theta: float = Field(default=2.0, ge=0.0, description="Harmony diversity penalty parameter")
     sigma: float = Field(default=0.10, gt=0, description="Harmony ridge regularization parameter")
@@ -84,10 +136,64 @@ class RWorkerConfig(BaseModel):
         default="scripts/r_workers/run_harmony_slingshot.R",
         description="Path to standalone R worker script",
     )
+    use_tradeseq: bool = Field(
+        default=True,
+        description="Fit negative-binomial / spline GAM models (tradeSeq) along Slingshot lineages",
+    )
+    n_spline_knots: int = Field(
+        default=5, ge=3, le=12, description="Number of cubic B-spline knots for trajectory GAM"
+    )
+    run_milo: bool = Field(
+        default=False, description="Run miloR KNN differential abundance inside R worker when installed"
+    )
+    tradeseq_fdr_threshold: float = Field(
+        default=0.05, gt=0.0, le=1.0, description="BH-FDR cutoff for dynamic trajectory genes"
+    )
+
+
+class CompositionalDAConfig(BaseModel):
+    """Milo KNN neighborhood and scCODA CLR compositional differential abundance settings."""
+
+    n_neighbors: int = Field(
+        default=30, ge=5, description="KNN neighborhood size k for Milo graph construction"
+    )
+    prop_neighborhood_seeds: float = Field(
+        default=0.15,
+        gt=0.0,
+        le=1.0,
+        description="Fraction of atlas cells sampled as neighborhood index centers",
+    )
+    spatial_fdr_alpha: float = Field(
+        default=0.10,
+        gt=0.0,
+        le=1.0,
+        description="Graph-weighted Spatial BH-FDR significance threshold",
+    )
+    reference_cell_type: str | None = Field(
+        default=None,
+        description="Invariant reference population for CLR/scCODA testing (auto-selected if None)",
+    )
+
+
+class BenchmarkConfig(BaseModel):
+    """scIB 10-metric atlas integration benchmark configuration."""
+
+    n_neighbors: int = Field(
+        default=15, ge=3, description="KNN neighborhood size for LISI, kBET, and connectivity"
+    )
+    kbet_alpha: float = Field(
+        default=0.05, gt=0.0, le=0.5, description="Chi-square alpha threshold for kBET acceptance"
+    )
+    weight_bio: float = Field(
+        default=0.60, ge=0.0, le=1.0, description="Bio conservation weight in overall scIB score"
+    )
+    weight_batch: float = Field(
+        default=0.40, ge=0.0, le=1.0, description="Batch correction weight in overall scIB score"
+    )
 
 
 class GRNConfig(BaseModel):
-    """pySCENIC gene regulatory network parameters."""
+    """pySCENIC consensus bootstrapped GRN and chromVAR motif parameters."""
 
     nes_threshold: float = Field(
         default=3.0, ge=1.0, description="Normalized Enrichment Score motif cutoff"
@@ -98,25 +204,72 @@ class GRNConfig(BaseModel):
     min_genes_per_regulon: int = Field(
         default=10, ge=2, description="Minimum target genes to retain regulon"
     )
+    n_bootstrap_runs: int = Field(
+        default=10, ge=1, description="Number of subsampling seeds for consensus GRN inference"
+    )
+    bootstrap_subsample_frac: float = Field(
+        default=0.80, gt=0.1, le=1.0, description="Fraction of cells sampled per bootstrap run"
+    )
+    consensus_min_freq: float = Field(
+        default=0.80, gt=0.0, le=1.0, description="Minimum edge frequency across bootstrap runs"
+    )
+    use_chromvar_validation: bool = Field(
+        default=True,
+        description="Cross-validate RNA regulons against ATAC chromVAR-style motif deviations",
+    )
 
 
 class TargetScorecardConfig(BaseModel):
-    """Composite portfolio target scoring weights."""
+    """Composite portfolio target scoring and tractability weights."""
 
     w_specificity: float = Field(
         default=0.35, ge=0.0, le=1.0, description="Weight for cell-type specificity Z-score"
     )
     w_disease_fc: float = Field(
-        default=0.30, ge=0.0, le=1.0, description="Weight for disease log2FC Z-score"
+        default=0.30, ge=0.0, le=1.0, description="Weight for pseudobulk disease log2FC Z-score"
     )
     w_trajectory: float = Field(
-        default=0.20, ge=0.0, le=1.0, description="Weight for pseudotime correlation Z-score"
+        default=0.20, ge=0.0, le=1.0, description="Weight for trajectory association Z-score"
     )
     w_regulon: float = Field(
         default=0.15, ge=0.0, le=1.0, description="Weight for regulon centrality Z-score"
     )
+    w_tractability: float = Field(
+        default=0.10,
+        ge=0.0,
+        le=1.0,
+        description="Weight for Open Targets tractability and HPA surfaceome evidence",
+    )
+    safety_penalty_weight: float = Field(
+        default=0.15,
+        ge=0.0,
+        le=1.0,
+        description="Penalty weight for broad housekeeping expression / off-target liability",
+    )
     top_n_candidates: int = Field(
         default=25, ge=1, description="Number of top prioritized targets to output"
+    )
+    use_pseudobulk_de: bool = Field(
+        default=True,
+        description="Aggregate to donor-by-condition pseudobulks prior to disease log2FC scoring",
+    )
+    min_donors_per_condition: int = Field(
+        default=2, ge=1, description="Minimum donors per condition for pseudobulk statistical tests"
+    )
+    positive_controls: list[str] = Field(
+        default_factory=lambda: [
+            "ACTA2",
+            "COL1A1",
+            "COL3A1",
+            "CTGF",
+            "POSTN",
+            "FN1",
+            "LOXL2",
+            "MMP7",
+            "SPP1",
+            "GREM1",
+        ],
+        description="Benchmark positive-control markers for hypergeometric enrichment testing",
     )
 
 
@@ -129,6 +282,8 @@ class PipelineConfig(BaseModel):
     qc: QCConfig = Field(default_factory=QCConfig)
     scvi: SCVIConfig = Field(default_factory=SCVIConfig)
     r_worker: RWorkerConfig = Field(default_factory=RWorkerConfig)
+    compositional_da: CompositionalDAConfig = Field(default_factory=CompositionalDAConfig)
+    benchmark: BenchmarkConfig = Field(default_factory=BenchmarkConfig)
     grn: GRNConfig = Field(default_factory=GRNConfig)
     target_scorecard: TargetScorecardConfig = Field(default_factory=TargetScorecardConfig)
 

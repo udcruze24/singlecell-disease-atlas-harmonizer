@@ -1,11 +1,13 @@
 """Unit tests for gene regulatory network inference and regulon scoring."""
 
 import anndata as ad
+import numpy as np
 import pandas as pd
 
 from atlas_harmonizer.config import GRNConfig
 from atlas_harmonizer.grn_pyscenic import (
     compute_aucell_scores,
+    compute_chromvar_motif_scores,
     compute_regulon_specificity_score,
     infer_gene_regulatory_networks,
 )
@@ -45,10 +47,23 @@ def test_compute_regulon_specificity_score():
 
 
 def test_infer_gene_regulatory_networks(multi_batch_adata: ad.AnnData):
-    """Verify end-to-end GRN inference."""
+    """Verify consensus bootstrapped GRN inference and ATAC chromVAR validation."""
     adata = multi_batch_adata.copy()
-    config = GRNConfig(min_genes_per_regulon=2)
+    rng = np.random.default_rng(19)
+    adata.obsm["X_atac_peaks"] = rng.binomial(2, 0.25, size=(adata.n_obs, 30)).astype(np.float32)
+    adata.uns["atac_peak_names"] = (
+        [f"SOX9_peak_{i}" for i in range(10)]
+        + [f"JUN_peak_{i}" for i in range(10)]
+        + [f"distal_peak_{i}" for i in range(10)]
+    )
+    config = GRNConfig(min_genes_per_regulon=2, n_bootstrap_runs=4, consensus_min_freq=0.5)
 
     auc_df = infer_gene_regulatory_networks(adata, config=config, candidate_tfs=["SOX9", "JUN"])
     assert "X_aucell" in adata.obsm
+    assert "X_chromvar" in adata.obsm
+    assert "grn_bootstrap_summary" in adata.uns
+    assert adata.uns["grn_bootstrap_summary"]["chromvar_validated"] is True
     assert auc_df.shape[0] == adata.n_obs
+
+    chrom_df = compute_chromvar_motif_scores(adata, tf_names=["SOX9", "JUN"])
+    assert chrom_df.shape == (adata.n_obs, 2)

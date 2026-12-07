@@ -6,6 +6,8 @@ import pytest
 from pydantic import ValidationError
 
 from atlas_harmonizer.config import (
+    BenchmarkConfig,
+    CompositionalDAConfig,
     PipelineConfig,
     QCConfig,
     SCVIConfig,
@@ -20,8 +22,12 @@ def test_default_config():
     assert cfg.project_name == "hlca_fibrosis_atlas"
     assert cfg.qc.min_genes == 300
     assert cfg.qc.max_pct_mt == 15.0
+    assert cfg.qc.use_adaptive_mad is True
     assert cfg.scvi.n_latent == 30
     assert cfg.scvi.gene_likelihood == "nb"
+    assert cfg.scvi.ood_confidence_threshold == 0.75
+    assert cfg.benchmark.weight_bio == 0.60
+    assert cfg.compositional_da.n_neighbors == 30
     assert cfg.target_scorecard.w_specificity == 0.35
 
 
@@ -44,3 +50,9 @@ def test_validation_constraints():
 
     with pytest.raises(ValidationError):
         TargetScorecardConfig(w_specificity=1.5)  # le=1.0
+
+    with pytest.raises(ValidationError):
+        BenchmarkConfig(n_neighbors=1)  # ge=3
+
+    with pytest.raises(ValidationError):
+        CompositionalDAConfig(spatial_fdr_alpha=0.0)  # gt=0.0
